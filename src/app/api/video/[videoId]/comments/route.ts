@@ -1,0 +1,130 @@
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
+import { getYoutubeClientForUser } from "@/lib/youtube";
+import { logEvent } from "@/lib/events";
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { videoId: string } }
+) {
+  try {
+    const { userId } = await auth();
+    
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { videoId } = params;
+    const { searchParams } = new URL(request.url);
+    const pageToken = searchParams.get("pageToken");
+    const maxResults = parseInt(searchParams.get("maxResults") || "20");
+
+    const youtube = await getYoutubeClientForUser(userId);
+
+    const response = await youtube.commentThreads.list({
+      part: ["snippet", "replies"],
+      videoId,
+      maxResults,
+      pageToken: pageToken || undefined,
+      order: "time",
+    });
+
+    await logEvent(userId, "comments_viewed", {
+      videoId,
+      commentCount: response.data.items?.length || 0,
+    });
+
+    const comments = response.data.items?.map((thread) => ({
+      id: thread.id,
+      text: thread.snippet?.topLevelComment?.snippet?.textDisplay,
+      author: thread.snippet?.topLevelComment?.snippet?.authorDisplayName,
+      authorProfileImage: thread.snippet?.topLevelComment?.snippet?.authorProfileImageUrl,
+      publishedAt: thread.snippet?.topLevelComment?.snippet?.publishedAt,
+      likeCount: thread.snippet?.topLevelComment?.snippet?.likeCount,
+      replyCount: thread.snippet?.totalReplyCount,
+      replies: thread.replies?.comments?.map((reply) => ({
+        id: reply.id,
+        text: reply.snippet?.textDisplay,
+        author: reply.snippet?.authorDisplayName,
+        authorProfileImage: reply.snippet?.authorProfileImageUrl,
+        publishedAt: reply.snippet?.publishedAt,
+        likeCount: reply.snippet?.likeCount,
+      })) || [],
+    })) || [];
+
+    return NextResponse.json({
+      comments,
+      nextPageToken: response.data.nextPageToken,
+    });
+  } catch (error) {
+    console.error("Error fetching comments:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch comments" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: { videoId: string } }
+) {
+  try {
+    const { userId } = await auth();
+    
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { videoId } = params;
+    const { text } = await request.json();
+
+    if (!text || text.trim().length === 0) {
+      return NextResponse.json(
+        { error: "Comment text is required" },
+        { status: 400 }
+      );
+    }
+
+    const youtube = await getYoutubeClientForUser(userId);
+
+    const response = await youtube.commentThreads.insert({
+      part: ["snippet"],
+      requestBody: {
+        snippet: {
+          videoId,
+          topLevelComment: {
+            snippet: {
+              textOriginal: text.trim(),
+            },
+          },
+        },
+      },
+    });
+
+    await logEvent(userId, "comment_posted", {
+      videoId,
+      commentId: response.data.id,
+      textLength: text.trim().length,
+    });
+
+    const comment = response.data.snippet?.topLevelComment;
+    
+    return NextResponse.json({
+      success: true,
+      comment: {
+        id: response.data.id,
+        text: comment?.snippet?.textDisplay,
+        author: comment?.snippet?.authorDisplayName,
+        publishedAt: comment?.snippet?.publishedAt,
+        likeCount: comment?.snippet?.likeCount,
+      },
+    });
+  } catch (error) {
+    console.error("Error posting comment:", error);
+    return NextResponse.json(
+      { error: "Failed to post comment" },
+      { status: 500 }
+    );
+  }
+}
