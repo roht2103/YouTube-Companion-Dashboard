@@ -6,8 +6,11 @@ import { ClerkProvider } from "@clerk/nextjs";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "YouTube Companion Dashboard",
+  title: "YouTube Console",
   description: "Manage your YouTube videos, comments, and notes",
+  icons: {
+    icon: "/youtube.svg",
+  },
 };
 
 export default function RootLayout({

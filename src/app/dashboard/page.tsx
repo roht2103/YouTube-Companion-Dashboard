@@ -50,7 +50,7 @@ export default function Dashboard() {
           <div className="flex justify-between items-center py-4">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">
-                YouTube Companion Dashboard
+                YouTube Console
               </h1>
               <p className="text-sm text-gray-600">
                 Welcome back, {user.firstName || user.emailAddresses[0]?.emailAddress}
