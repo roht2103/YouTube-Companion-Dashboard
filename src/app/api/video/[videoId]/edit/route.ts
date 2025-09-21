@@ -5,7 +5,7 @@ import { logEvent } from "@/lib/events";
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { videoId: string } }
+  { params }: { params: Promise<{ videoId: string }> }
 ) {
   try {
     const { userId } = await auth();
@@ -14,7 +14,7 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { videoId } = params;
+    const { videoId } = await params;
     const { title, description } = await request.json();
 
     if (!title && !description) {

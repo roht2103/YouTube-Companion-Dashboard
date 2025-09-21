@@ -5,7 +5,7 @@ import { logEvent } from "@/lib/events";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { videoId: string } }
+  { params }: { params: Promise<{ videoId: string }> }
 ) {
   try {
     const { userId } = await auth();
@@ -14,7 +14,7 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { videoId } = params;
+    const { videoId } = await params;
     const { searchParams } = new URL(request.url);
     const pageToken = searchParams.get("pageToken");
     const maxResults = parseInt(searchParams.get("maxResults") || "20");
@@ -67,7 +67,7 @@ export async function GET(
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { videoId: string } }
+  { params }: { params: Promise<{ videoId: string }> }
 ) {
   try {
     const { userId } = await auth();
@@ -76,7 +76,7 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { videoId } = params;
+    const { videoId } = await params;
     const { text } = await request.json();
 
     if (!text || text.trim().length === 0) {

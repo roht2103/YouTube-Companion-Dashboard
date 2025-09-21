@@ -7,7 +7,7 @@ import { logEvent } from "@/lib/events";
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { noteId: string } }
+  { params }: { params: Promise<{ noteId: string }> }
 ) {
   try {
     const { userId } = await auth();
@@ -16,7 +16,7 @@ export async function PUT(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { noteId } = params;
+    const { noteId } = await params;
     const { content } = await request.json();
 
     if (!content || content.trim().length === 0) {
@@ -75,7 +75,7 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { noteId: string } }
+  { params }: { params: Promise<{ noteId: string }> }
 ) {
   try {
     const { userId } = await auth();
@@ -84,7 +84,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { noteId } = params;
+    const { noteId } = await params;
 
     // Get user
     const user = await db

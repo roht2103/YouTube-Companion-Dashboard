@@ -81,6 +81,11 @@ export default function VideoManager({ videoId }: VideoManagerProps) {
         setVideo(videoData);
         setNewTitle(videoData.title);
         setNewDescription(videoData.description);
+      } else if (videoRes.status === 403) {
+        const errorData = await videoRes.json();
+        console.error("YouTube not connected:", errorData);
+        // Handle YouTube not connected case
+        return;
       }
 
       if (commentsRes.ok) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useUser } from "@clerk/nextjs";
+import { useUser,UserButton } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import VideoManager from "@/components/VideoManager";
@@ -18,15 +18,15 @@ export default function Dashboard() {
 
   const checkYouTubeConnection = async () => {
     try {
-      const response = await fetch("/api/auth/google/url");
+      const response = await fetch("/api/auth/google/status");
       if (response.ok) {
-        // If we can generate a URL, we might be connected
-        // This is a simple check - you might want to implement a dedicated endpoint
-        setIsConnected(true);
+        const data = await response.json();
+        setIsConnected(data.connected);
       } else {
         setIsConnected(false);
       }
     } catch (error) {
+      console.error("Error checking YouTube connection:", error);
       setIsConnected(false);
     }
   };
@@ -63,6 +63,7 @@ export default function Dashboard() {
                   ✓ YouTube Connected
                 </span>
               )}
+              <UserButton/>
             </div>
           </div>
         </div>

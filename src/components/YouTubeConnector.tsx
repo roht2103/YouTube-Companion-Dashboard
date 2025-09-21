@@ -11,11 +11,13 @@ export default function YouTubeConnector() {
     try {
       const response = await fetch("/api/auth/google/url");
       const data = await response.json();
+      console.log(data);
+      
       
       if (data.url) {
         window.location.href = data.url;
       } else {
-        console.error("Failed to get authorization URL");
+        console.log("Failed to get authorization URL");
         setIsConnecting(false);
       }
     } catch (error) {

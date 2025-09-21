@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { users, events } from "@/lib/db/schema";
 import { eq, desc } from "drizzle-orm";
+import { ensureUserExists } from "@/lib/user";
 
 export async function logEvent(
   clerkUserId: string,
@@ -9,19 +10,11 @@ export async function logEvent(
   videoId?: string
 ) {
   try {
-    const user = await db
-      .select()
-      .from(users)
-      .where(eq(users.clerkId, clerkUserId))
-      .limit(1);
-
-    if (user.length === 0) {
-      console.warn(`User not found for Clerk ID: ${clerkUserId}`);
-      return;
-    }
+    // Ensure user exists in databasehttps://open.spotify.com/user/31kmnrg3z5k3btphvbcnk2eysjmm/collection
+    const user = await ensureUserExists(clerkUserId);
 
     await db.insert(events).values({
-      userId: user[0].id,
+      userId: user.id,
       action,
       videoId,
       metadata,

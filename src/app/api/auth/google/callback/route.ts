@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { exchangeCodeForTokens, saveTokensForUser } from "@/lib/youtube";
-import { db } from "@/lib/db";
-import { users, events } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { ensureUserExists } from "@/lib/user";
+import { logEvent } from "@/lib/events";
 
 export async function GET(request: NextRequest) {
   try {
@@ -53,51 +52,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(
       new URL("/dashboard?error=connection_failed", request.url)
     );
-  }
-}
-
-async function ensureUserExists(clerkUserId: string) {
-  try {
-    const existingUser = await db
-      .select()
-      .from(users)
-      .where(eq(users.clerkId, clerkUserId))
-      .limit(1);
-
-    if (existingUser.length === 0) {
-      // Create user record
-      await db.insert(users).values({
-        clerkId: clerkUserId,
-        email: "", // Will be updated later
-      });
-    }
-  } catch (error) {
-    console.error("Error ensuring user exists:", error);
-    throw error;
-  }
-}
-
-async function logEvent(
-  clerkUserId: string,
-  action: string,
-  metadata: Record<string, any>
-) {
-  try {
-    const user = await db
-      .select()
-      .from(users)
-      .where(eq(users.clerkId, clerkUserId))
-      .limit(1);
-
-    if (user.length > 0) {
-      await db.insert(events).values({
-        userId: user[0].id,
-        action,
-        metadata,
-      });
-    }
-  } catch (error) {
-    console.error("Error logging event:", error);
-    // Don't throw - event logging shouldn't break the main flow
   }
 }
