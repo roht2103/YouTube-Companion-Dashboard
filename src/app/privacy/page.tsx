@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { Youtube, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 
 export default function PrivacyPage() {
   return (
@@ -8,11 +9,16 @@ export default function PrivacyPage() {
       {/* Header */}
       <header className="bg-white border-b border-gray-200 px-4 py-6">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <Link href="/" className="flex items-center space-x-3">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center">
-                <img src="/youtube.svg" alt="" />
+                    <Link href="/" className="flex items-center space-x-3">
+            <div className="w-8 h-8 bg-red-600 rounded-lg flex items-center justify-center">
+              <Image 
+                src="/youtube.svg" 
+                alt="YouTube Console Logo" 
+                width={20}
+                height={20}
+              />
             </div>
-            <span className="text-xl font-bold text-gray-900">YouTube Console</span>
+            <span className="text-xl font-bold text-gray-900">YouTube Companion</span>
           </Link>
           <Link href="/">
             <Button variant="ghost" size="sm">
@@ -65,7 +71,7 @@ export default function PrivacyPage() {
               <h2 className="text-2xl font-semibold text-gray-900 mb-4">3. YouTube Data</h2>
               <p className="text-gray-600 mb-4">
                 Our application accesses your YouTube data to provide its core functionality. 
-                We comply with YouTube's API Terms of Service and Google's Privacy Policy.
+                We comply with YouTube&apos;s API Terms of Service and Google&apos;s Privacy Policy.
               </p>
               <ul className="list-disc list-inside text-gray-600 space-y-2">
                 <li>We only access data necessary for our features</li>

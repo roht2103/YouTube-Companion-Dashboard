@@ -1,6 +1,6 @@
 "use client";
 
-import { SignedIn, SignedOut, SignInButton, SignUpButton, useUser } from "@clerk/nextjs";
+import { SignInButton, SignUpButton, useUser } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import { 
   Play, 
@@ -10,11 +10,11 @@ import {
   Zap, 
   BarChart3,
   ChevronRight,
-  Youtube,
   CheckCircle
 } from "lucide-react";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 
 export default function Home() {
   const { isSignedIn, isLoaded } = useUser();
@@ -32,7 +32,12 @@ export default function Home() {
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center">
         <div className="text-center">
           <div className="w-16 h-16 rounded-lg flex items-center justify-center mx-auto mb-4">
-            <img src="/youtube.svg" alt="" />
+            <Image 
+              src="/youtube.svg" 
+              alt="YouTube Console Logo" 
+              width={64}
+              height={64}
+            />
           </div>
           <p className="text-gray-600">Loading...</p>
         </div>
@@ -53,8 +58,12 @@ export default function Home() {
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 rounded-lg flex items-center justify-center">
-              {/* <Youtube className="w-6 h-6 text-white" /> */}
-              <img src="/youtube.svg" alt="" />
+              <Image 
+                src="/youtube.svg" 
+                alt="YouTube Console Logo" 
+                width={40}
+                height={40}
+              />
             </div>
             <h1 className="text-2xl font-bold text-gray-900">YouTube Console</h1>
           </div>
@@ -99,12 +108,14 @@ export default function Home() {
 
             {/* Hero Image Placeholder */}
             <div className="relative max-w-4xl mx-auto">
-              <div className="bg-white rounded-2xl shadow-2xl p-8 border">
+              <div className="bg-white rounded-2xl shadow-2xl p-7 border">
                 <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl h-64 md:h-80 flex items-center justify-center">
                   <div className="text-center">
-                    <img 
+                    <Image 
                       src="/dashboard.png" 
                       alt="YouTube Console Dashboard Preview" 
+                      width={800}
+                      height={600}
                       className="max-w-full max-h-full object-contain rounded-lg shadow-lg"
                     />
                     <p className="text-gray-500 font-medium mt-4">Dashboard Preview</p>
@@ -320,7 +331,12 @@ export default function Home() {
           <div className="flex flex-col md:flex-row justify-between items-center">
             <div className="flex items-center space-x-3 mb-4 md:mb-0">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center">
-                <img src="/youtube.svg" alt="" />
+                <Image 
+                  src="/youtube.svg" 
+                  alt="YouTube Console Logo" 
+                  width={32}
+                  height={32}
+                />
               </div>
               <span className="text-xl font-bold text-white">YouTube Console</span>
             </div>

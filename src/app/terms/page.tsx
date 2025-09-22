@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { Youtube, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 
 export default function TermsPage() {
   return (
@@ -8,11 +9,16 @@ export default function TermsPage() {
       {/* Header */}
       <header className="bg-white border-b border-gray-200 px-4 py-6">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <Link href="/" className="flex items-center space-x-3">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center">
-                <img src="/youtube.svg" alt="" />
+                    <Link href="/" className="flex items-center space-x-3">
+            <div className="w-8 h-8 bg-red-600 rounded-lg flex items-center justify-center">
+              <Image 
+                src="/youtube.svg" 
+                alt="YouTube Console Logo" 
+                width={20}
+                height={20}
+              />
             </div>
-            <span className="text-xl font-bold text-gray-900">YouTube Console</span>
+            <span className="text-xl font-bold text-gray-900">YouTube Companion</span>
           </Link>
           <Link href="/">
             <Button variant="ghost" size="sm">
@@ -36,7 +42,7 @@ export default function TermsPage() {
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 mb-4">1. Acceptance of Terms</h2>
               <p className="text-gray-600">
-                By accessing and using YouTube Companion Dashboard ("the Service"), you accept and agree 
+                By accessing and using YouTube Companion Dashboard (&quot;the Service&quot;), you accept and agree 
                 to be bound by the terms and provision of this agreement. If you do not agree to abide 
                 by the above, please do not use this service.
               </p>
@@ -75,9 +81,9 @@ export default function TermsPage() {
                 Our Service integrates with YouTube through official APIs. By using our Service, you agree to:
               </p>
               <ul className="list-disc list-inside text-gray-600 space-y-2">
-                <li>Comply with YouTube's Terms of Service</li>
+                <li>Comply with YouTube&apos;s Terms of Service</li>
                 <li>Use the Service only for lawful purposes</li>
-                <li>Not violate YouTube's community guidelines</li>
+                <li>Not violate YouTube&apos;s community guidelines</li>
                 <li>Understand that YouTube access can be revoked by Google at any time</li>
               </ul>
             </section>
