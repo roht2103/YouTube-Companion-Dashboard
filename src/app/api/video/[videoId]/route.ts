@@ -26,6 +26,16 @@ export async function GET(
       youtube = await getYoutubeClientForUser(userId);
     } catch (error) {
       console.error("YouTube client error:", error);
+      
+      // Check if it's a token refresh error
+      if (error instanceof Error && error.message.includes("expired and could not be refreshed")) {
+        return NextResponse.json({ 
+          error: "YouTube connection expired", 
+          message: "Your YouTube connection has expired. Please reconnect your YouTube account.",
+          needsReconnection: true
+        }, { status: 403 });
+      }
+      
       return NextResponse.json({ 
         error: "YouTube not connected", 
         message: "Please connect your YouTube account first",
