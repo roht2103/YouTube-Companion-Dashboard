@@ -50,6 +50,8 @@ export default function VideoManager({ videoId }: VideoManagerProps) {
   const [notes, setNotes] = useState<Note[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [needsReconnection, setNeedsReconnection] = useState(false);
   const [activeTab, setActiveTab] = useState<"details" | "comments" | "notes" | "events">("details");
 
   // Edit states
@@ -68,6 +70,9 @@ export default function VideoManager({ videoId }: VideoManagerProps) {
 
   const fetchVideoData = async () => {
     setLoading(true);
+    setError(null);
+    setNeedsReconnection(false);
+    
     try {
       const [videoRes, commentsRes, notesRes, eventsRes] = await Promise.all([
         fetch(`/api/video/${videoId}`),
@@ -81,16 +86,34 @@ export default function VideoManager({ videoId }: VideoManagerProps) {
         setVideo(videoData);
         setNewTitle(videoData.title);
         setNewDescription(videoData.description);
-      } else if (videoRes.status === 403) {
+      } else {
         const errorData = await videoRes.json();
-        console.error("YouTube not connected:", errorData);
-        // Handle YouTube not connected case
+        console.error("Video fetch error:", errorData);
+        
+        if (errorData.needsReconnection) {
+          setNeedsReconnection(true);
+          setError("Your YouTube connection has expired. Please reconnect your YouTube account.");
+        } else if (videoRes.status === 403) {
+          setError("YouTube account not connected. Please connect your YouTube account first.");
+        } else if (videoRes.status === 404) {
+          setError("Video not found. Please check the video ID and try again.");
+        } else {
+          setError(errorData.message || "Failed to fetch video data.");
+        }
         return;
       }
 
       if (commentsRes.ok) {
         const commentsData = await commentsRes.json();
         setComments(commentsData.comments);
+      } else {
+        const commentsErrorData = await commentsRes.json();
+        console.error("Comments fetch error:", commentsErrorData);
+        // Don't show comments error if we already have a main error
+        if (!error && commentsErrorData.needsReconnection) {
+          setNeedsReconnection(true);
+          setError("Your YouTube connection has expired. Please reconnect your YouTube account.");
+        }
       }
 
       if (notesRes.ok) {
@@ -104,6 +127,7 @@ export default function VideoManager({ videoId }: VideoManagerProps) {
       }
     } catch (error) {
       console.error("Error fetching video data:", error);
+      setError("An unexpected error occurred. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -171,6 +195,46 @@ export default function VideoManager({ videoId }: VideoManagerProps) {
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-48 w-full" />
         <Skeleton className="h-32 w-full" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-8">
+        <div className="bg-red-50 border border-red-200 rounded-lg p-6">
+          <h3 className="text-lg font-medium text-red-900 mb-2">
+            {needsReconnection ? "YouTube Connection Expired" : "Error Loading Video"}
+          </h3>
+          <p className="text-red-700 mb-4">{error}</p>
+          {needsReconnection ? (
+            <div className="space-y-2">
+              <p className="text-sm text-red-600">
+                Your YouTube access token has expired. You need to reconnect your account.
+              </p>
+              <Button 
+                onClick={async () => {
+                  try {
+                    const response = await fetch('/api/auth/google/url');
+                    const data = await response.json();
+                    if (data.url) {
+                      window.location.href = data.url;
+                    }
+                  } catch (error) {
+                    console.error('Error getting auth URL:', error);
+                  }
+                }}
+                className="bg-red-600 hover:bg-red-700"
+              >
+                Reconnect YouTube Account
+              </Button>
+            </div>
+          ) : (
+            <Button onClick={fetchVideoData} variant="outline">
+              Try Again
+            </Button>
+          )}
+        </div>
       </div>
     );
   }

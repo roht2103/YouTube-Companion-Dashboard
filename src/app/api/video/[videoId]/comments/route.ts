@@ -19,7 +19,27 @@ export async function GET(
     const pageToken = searchParams.get("pageToken");
     const maxResults = parseInt(searchParams.get("maxResults") || "20");
 
-    const youtube = await getYoutubeClientForUser(userId);
+    let youtube;
+    try {
+      youtube = await getYoutubeClientForUser(userId);
+    } catch (error) {
+      console.error("YouTube client error:", error);
+      
+      // Check if it's a token refresh error
+      if (error instanceof Error && error.message.includes("expired and could not be refreshed")) {
+        return NextResponse.json({ 
+          error: "YouTube connection expired", 
+          message: "Your YouTube connection has expired. Please reconnect your YouTube account.",
+          needsReconnection: true
+        }, { status: 403 });
+      }
+      
+      return NextResponse.json({ 
+        error: "YouTube not connected", 
+        message: "Please connect your YouTube account first",
+        details: error instanceof Error ? error.message : "Unknown error"
+      }, { status: 403 });
+    }
 
     const response = await youtube.commentThreads.list({
       part: ["snippet", "replies"],
@@ -86,7 +106,27 @@ export async function POST(
       );
     }
 
-    const youtube = await getYoutubeClientForUser(userId);
+    let youtube;
+    try {
+      youtube = await getYoutubeClientForUser(userId);
+    } catch (error) {
+      console.error("YouTube client error:", error);
+      
+      // Check if it's a token refresh error
+      if (error instanceof Error && error.message.includes("expired and could not be refreshed")) {
+        return NextResponse.json({ 
+          error: "YouTube connection expired", 
+          message: "Your YouTube connection has expired. Please reconnect your YouTube account.",
+          needsReconnection: true
+        }, { status: 403 });
+      }
+      
+      return NextResponse.json({ 
+        error: "YouTube not connected", 
+        message: "Please connect your YouTube account first",
+        details: error instanceof Error ? error.message : "Unknown error"
+      }, { status: 403 });
+    }
 
     const response = await youtube.commentThreads.insert({
       part: ["snippet"],
