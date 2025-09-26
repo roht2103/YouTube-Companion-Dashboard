@@ -142,6 +142,10 @@ export async function POST(
       },
     });
 
+    if(response){
+      console.log("Comment posted:", response.data);
+    }
+
     await logEvent(userId, "comment_posted", {
       videoId,
       commentId: response.data.id,
@@ -164,6 +168,69 @@ export async function POST(
     console.error("Error posting comment:", error);
     return NextResponse.json(
       { error: "Failed to post comment" },
+      { status: 500 }
+    );
+  }
+}
+
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ videoId: string }> }
+) {
+  try {
+    const { userId } = await auth();
+    
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { commentId } = await request.json();
+    const { videoId } = await params;
+    
+    if (!commentId) {
+      return NextResponse.json({ error: "Comment ID is required" }, { status: 400 });
+    }
+
+    let youtube;
+    try {
+      youtube = await getYoutubeClientForUser(userId);
+    } catch (error) {
+      console.error("YouTube client error:", error);
+      
+      if (error instanceof Error && error.message.includes("expired and could not be refreshed")) {
+        return NextResponse.json({ 
+          error: "YouTube connection expired", 
+          message: "Your YouTube connection has expired. Please reconnect your YouTube account.",
+          needsReconnection: true
+        }, { status: 403 });
+      }
+      
+      return NextResponse.json({ 
+        error: "YouTube not connected", 
+        message: "Please connect your YouTube account first",
+        details: error instanceof Error ? error.message : "Unknown error"
+      }, { status: 403 });
+    }
+
+    console.log("Request received to delete comment:", commentId);
+    
+    await youtube.comments.delete({
+      id: commentId,
+    });
+
+    console.log("Comment deleted successfully");
+
+    await logEvent(userId, "comment_deleted", {
+      videoId,
+      commentId,
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting comment:", error);
+    return NextResponse.json(
+      { error: "Failed to delete comment", details: error instanceof Error ? error.message : "Unknown error" },
       { status: 500 }
     );
   }

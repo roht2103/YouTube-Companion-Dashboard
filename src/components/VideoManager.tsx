@@ -3,6 +3,9 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import {ThumbsUp,ThumbsDown,MessageSquareReply,Trash} from "lucide-react"
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 interface VideoManagerProps {
   videoId: string;
@@ -106,6 +109,8 @@ export default function VideoManager({ videoId }: VideoManagerProps) {
       if (commentsRes.ok) {
         const commentsData = await commentsRes.json();
         setComments(commentsData.comments);
+        console.log(commentsData.comments);
+        
       } else {
         const commentsErrorData = await commentsRes.json();
         console.error("Comments fetch error:", commentsErrorData);
@@ -169,6 +174,48 @@ export default function VideoManager({ videoId }: VideoManagerProps) {
       console.error("Error posting comment:", error);
     }
   };
+
+  const likeComment = async (comment: Comment): Promise<void> => {
+    console.log("liking ",comment);
+    
+  }
+
+  const disLikeComment = async (comment: Comment): Promise<void> => {
+    console.log("disliking ", comment);
+  }
+
+  const replyComment = async (comment: Comment): Promise<void> => {
+    console.log("replying to ", comment);
+    
+  }
+
+  const trash = async (comment: Comment): Promise<void> => {
+    const id = comment.id;
+    console.log("deleting comment: ", id);
+    
+    try {
+      const response = await fetch(`/api/video/${videoId}/comments`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commentId: id }),
+      });
+
+      console.log("Delete response status:", response.status);
+      console.log("Delete response ok:", response.ok);
+
+      if (response.ok) {
+        toast.success("Comment deleted successfully!");
+        fetchVideoData();
+      } else {
+        const errorData = await response.json();
+        console.error("Delete error response:", errorData);
+        toast.error(`Failed to delete comment: ${errorData.error || 'Unknown error'}`);
+      }
+    } catch (error) {
+      console.error("Error deleting comment:", error);
+      toast.error("An error occurred while deleting the comment");
+    }
+  }
 
   const createNote = async () => {
     if (!newNote.trim()) return;
@@ -407,9 +454,15 @@ export default function VideoManager({ videoId }: VideoManagerProps) {
                           <p className="text-gray-900 mt-1">{comment.text}</p>
                           <div className="flex items-center space-x-4 mt-2 text-sm text-gray-500">
                             <span>{comment.likeCount} likes</span>
-                            {comment.replyCount > 0 && (
+                            {comment.replyCount > 0 ? (
                               <span>{comment.replyCount} replies</span>
+                            ):(
+                              <span>No replies</span>
                             )}
+                            <span onClick={() => likeComment(comment)}><ThumbsUp className="h-5 w-5 cursor-pointer"/></span>
+                            <span onClick={() => disLikeComment(comment)}><ThumbsDown className="h-5 w-5 cursor-pointer"/></span>
+                            <span onClick={() => replyComment(comment)}><MessageSquareReply className="h-5 w-5 cursor-pointer"/></span>
+                            <span onClick={() => trash(comment)}><Trash className="h-5 w-5 cursor-pointer"/></span>
                           </div>
                         </div>
                       </div>
@@ -483,6 +536,17 @@ export default function VideoManager({ videoId }: VideoManagerProps) {
           )}
         </div>
       </div>
+      <ToastContainer 
+      position="top-right"
+        autoClose={3000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+      />
     </div>
   );
 }
