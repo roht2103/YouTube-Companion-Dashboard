@@ -64,6 +64,12 @@ export default function VideoManager({ videoId }: VideoManagerProps) {
   const [newDescription, setNewDescription] = useState("");
   const [newComment, setNewComment] = useState("");
   const [newNote, setNewNote] = useState("");
+  
+  // Reply states
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState("");
+  const [loadingReplies, setLoadingReplies] = useState<Set<string>>(new Set());
+  const [expandedComments, setExpandedComments] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (videoId) {
@@ -185,11 +191,111 @@ export default function VideoManager({ videoId }: VideoManagerProps) {
   }
 
   const replyComment = async (comment: Comment): Promise<void> => {
-    console.log("replying to ", comment);
-    
+    setReplyingTo(comment.id);
   }
 
-  const trash = async (comment: Comment): Promise<void> => {
+  const submitReply = async (parentId: string): Promise<void> => {
+    if (!replyText.trim()) return;
+
+    try {
+      const response = await fetch(`/api/video/${videoId}/comments`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: replyText, parentId }),
+      });
+
+      if (response.ok) {
+        toast.success("Reply posted successfully!");
+        setReplyText("");
+        setReplyingTo(null);
+        
+        // First update the reply count in the parent comment
+        setComments(prevComments => 
+          prevComments.map(comment => 
+            comment.id === parentId 
+              ? { ...comment, replyCount: comment.replyCount + 1 }
+              : comment
+          )
+        );
+        
+        // Then refresh the specific comment's replies
+        await fetchReplies(parentId);
+        
+        // Optionally refresh video data to get updated comment counts, but do it after a delay
+        setTimeout(() => {
+          fetchVideoData();
+        }, 1000);
+      } else {
+        const errorData = await response.json();
+        console.error("Reply error response:", errorData);
+        toast.error(`Failed to post reply: ${errorData.error || 'Unknown error'}`);
+      }
+    } catch (error) {
+      console.error("Error replying to comment:", error);
+      toast.error("An error occurred while posting the reply");
+    }
+  }
+
+  const fetchReplies = async (commentId: string) => {
+    if (loadingReplies.has(commentId)) return;
+    
+    setLoadingReplies(prev => new Set([...prev, commentId]));
+    
+    try {
+      const response = await fetch(`/api/video/${videoId}/comments?parentId=${commentId}`);
+      if (response.ok) {
+        const data = await response.json();
+        // Update the specific comment with its replies
+        setComments(prevComments => 
+          prevComments.map(comment => 
+            comment.id === commentId 
+              ? { ...comment, replies: data.replies || [] }
+              : comment
+          )
+        );
+        setExpandedComments(prev => new Set([...prev, commentId]));
+      }
+    } catch (error) {
+      console.error("Error fetching replies:", error);
+      toast.error("Failed to load replies");
+    } finally {
+      setLoadingReplies(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(commentId);
+        return newSet;
+      });
+    }
+  };
+
+  const toggleReplies = (commentId: string) => {
+    if (expandedComments.has(commentId)) {
+      // Collapse replies
+      setExpandedComments(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(commentId);
+        return newSet;
+      });
+    } else {
+      // Expand replies - fetch if not already loaded
+      const comment = comments.find(c => c.id === commentId);
+      if (comment && comment.replyCount > 0) {
+        if (comment.replies.length === 0) {
+          // Fetch replies if not loaded
+          fetchReplies(commentId);
+        } else {
+          // Just expand if replies are already loaded
+          setExpandedComments(prev => new Set([...prev, commentId]));
+        }
+      }
+    }
+  };
+
+  const cancelReply = () => {
+    setReplyingTo(null);
+    setReplyText("");
+  };
+
+  const trash = async (comment: Comment, parentCommentId?: string): Promise<void> => {
     const id = comment.id;
     console.log("deleting comment: ", id);
     
@@ -205,7 +311,37 @@ export default function VideoManager({ videoId }: VideoManagerProps) {
 
       if (response.ok) {
         toast.success("Comment deleted successfully!");
-        fetchVideoData();
+        
+        // If this is a reply (has parentCommentId), update the parent's reply count
+        if (parentCommentId) {
+          setComments(prevComments => 
+            prevComments.map(parentComment => {
+              if (parentComment.id === parentCommentId) {
+                const newReplyCount = Math.max(0, parentComment.replyCount - 1);
+                const updatedReplies = parentComment.replies.filter(reply => reply.id !== id);
+                
+                // If no more replies, collapse the replies section
+                if (newReplyCount === 0) {
+                  setExpandedComments(prev => {
+                    const newSet = new Set(prev);
+                    newSet.delete(parentCommentId);
+                    return newSet;
+                  });
+                }
+                
+                return { 
+                  ...parentComment, 
+                  replyCount: newReplyCount,
+                  replies: updatedReplies
+                };
+              }
+              return parentComment;
+            })
+          );
+        } else {
+          // If this is a top-level comment, just refresh all data
+          fetchVideoData();
+        }
       } else {
         const errorData = await response.json();
         console.error("Delete error response:", errorData);
@@ -455,15 +591,86 @@ export default function VideoManager({ videoId }: VideoManagerProps) {
                           <div className="flex items-center space-x-4 mt-2 text-sm text-gray-500">
                             <span>{comment.likeCount} likes</span>
                             {comment.replyCount > 0 ? (
-                              <span>{comment.replyCount} replies</span>
-                            ):(
+                              <button 
+                                onClick={() => toggleReplies(comment.id)}
+                                className="text-blue-600 hover:text-blue-800 font-medium"
+                              >
+                                {loadingReplies.has(comment.id) ? (
+                                  "Loading replies..."
+                                ) : expandedComments.has(comment.id) ? (
+                                  `Hide ${comment.replyCount} ${comment.replyCount === 1 ? 'reply' : 'replies'}`
+                                ) : (
+                                  `Show ${comment.replyCount} ${comment.replyCount === 1 ? 'reply' : 'replies'}`
+                                )}
+                              </button>
+                            ) : (
                               <span>No replies</span>
                             )}
-                            <span onClick={() => likeComment(comment)}><ThumbsUp className="h-5 w-5 cursor-pointer"/></span>
-                            <span onClick={() => disLikeComment(comment)}><ThumbsDown className="h-5 w-5 cursor-pointer"/></span>
-                            <span onClick={() => replyComment(comment)}><MessageSquareReply className="h-5 w-5 cursor-pointer"/></span>
-                            <span onClick={() => trash(comment)}><Trash className="h-5 w-5 cursor-pointer"/></span>
+                            <span onClick={() => replyComment(comment)}><MessageSquareReply className="h-5 w-5 cursor-pointer hover:text-green-600"/></span>
+                            <span onClick={() => trash(comment)}><Trash className="h-5 w-5 cursor-pointer hover:text-red-600"/></span>
                           </div>
+                          
+                          {/* Reply input form */}
+                          {replyingTo === comment.id && (
+                            <div className="mt-3 pl-4 border-l-2 border-gray-200">
+                              <div className="flex space-x-2">
+                                <input
+                                  type="text"
+                                  placeholder={`Reply to ${comment.author}...`}
+                                  value={replyText}
+                                  onChange={(e) => setReplyText(e.target.value)}
+                                  className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-md"
+                                  onKeyPress={(e) => {
+                                    if (e.key === 'Enter') {
+                                      submitReply(comment.id);
+                                    }
+                                  }}
+                                />
+                                <Button 
+                                  size="sm" 
+                                  onClick={() => submitReply(comment.id)} 
+                                  disabled={!replyText.trim()}
+                                >
+                                  Reply
+                                </Button>
+                                <Button 
+                                  size="sm" 
+                                  variant="outline" 
+                                  onClick={cancelReply}
+                                >
+                                  Cancel
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* Existing replies */}
+                          {expandedComments.has(comment.id) && comment.replies && comment.replies.length > 0 && (
+                            <div className="mt-3 pl-4 border-l-2 border-gray-200 space-y-3">
+                              {comment.replies.map((reply) => (
+                                <div key={reply.id} className="flex items-start space-x-3">
+                                  <img 
+                                    src={reply.authorProfileImage} 
+                                    alt={reply.author}
+                                    className="w-6 h-6 rounded-full"
+                                  />
+                                  <div className="flex-1">
+                                    <div className="flex items-center space-x-2">
+                                      <span className="font-medium text-sm">{reply.author}</span>
+                                      <span className="text-xs text-gray-500">
+                                        {new Date(reply.publishedAt).toLocaleDateString()}
+                                      </span>
+                                    </div>
+                                    <p className="text-gray-900 text-sm mt-1">{reply.text}</p>
+                                    <div className="flex items-center space-x-3 mt-1 text-xs text-gray-500">
+                                      <span>{reply.likeCount} likes</span>
+                                      <span onClick={() => trash(reply, comment.id)}><Trash className="h-4 w-4 cursor-pointer hover:text-red-600"/></span>
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
